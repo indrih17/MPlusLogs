@@ -1,8 +1,8 @@
 local _, MPL = ...
 
--- Recommend an already published release. Raise this with the next addon release
--- after its matching Companion is available; Companion-only releases stay independent.
-MPL.recommendedCompanionVersion = "1.0.32"
+-- The release workflow publishes the matching Companion before the addon.
+-- Companion-only releases keep this recommendation independent.
+MPL.recommendedCompanionVersion = "1.1.0"
 
 local function versionParts(version)
     if type(version)~="string" then return end

@@ -74,6 +74,21 @@ class ReadyNotificationTests(unittest.TestCase):
         self.app.poll()
         self.assertEqual(self.app.popup.show_reply.call_args.args,(i18n.tr('Reply ready'),i18n.tr(text)))
 
+    def test_failed_reply_offers_manual_retry_and_preserves_clipboard_instructions(self):
+        failure=wcl.line('F','eu','Realm','One','MPLERR1 retry 1015:WCL error')+'\n'
+        self.app.result=envelope('MPL2\n'+failure)
+        for language in ('enUS','ruRU'):
+            for text in ('Ответ в буфере. Вернитесь в WoW и нажмите Ctrl+V.',
+                         'Ответ готов. Буфер изменился — нажмите «Скопировать последний ответ».'):
+                with self.subTest(language=language,text=text),patch.object(i18n,'_language',language):
+                    self.app.popup.reset_mock()
+                    self.event('ready',text)
+                    self.app.poll()
+                    expected=i18n.tr(text)+'\n'+i18n.tr('Review the errors in WoW and retry loading there when available.')
+                    self.assertEqual(self.app.popup.show_reply.call_args.args,
+                                     (i18n.tr('Logs unavailable · {count} characters').format(count=1),expected))
+                    self.app.status.set.assert_called_with(expected)
+
     def test_new_request_clears_old_ready_and_names_the_new_character_without_sound(self):
         self.event('request_started',[dict(name='Mignøn',realm="Cho'gall")])
         self.event('result',envelope('MPL1\n'+profile('Mignøn')))

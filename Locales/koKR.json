@@ -10,7 +10,6 @@
   "\nПроверьте имя персонажа и игровой мир. Возможно, у него нет открытых логов M+; отсутствие данных не означает нулевой результат.": "\nCheck the character name and realm. The character may have no public Mythic+ logs; missing data is not a zero score.",
   "\nПроверьте подключение к интернету и попробуйте снова.": "Warcraft Logs에 연결할 수 없습니다. 인터넷 연결을 확인하고 로그를 다시 로드해 보세요. 연결이 작동하면 Warcraft Logs를 일시적으로 사용하지 못할 수 있습니다. 나중에 다시 시도해 보세요.",
   "\nПроверьте регион и название игрового мира персонажа, затем повторите запрос.": "캐릭터의 영역을 식별할 수 없습니다. 영역 이름과 지역을 확인한 후 로그를 다시 로드하세요.",
-  "\nРекомендуем открыть MPlusLogs Companion и нажать «Перейти на личный API», чтобы использовать свой API-клиент Warcraft Logs.": "\n별도의 요청 제한을 사용하려면 MPlusLogs Companion를 열고 \"개인 API로 전환\"을 클릭하세요.",
   "\nСброс личного API через %d мин. %d сек.": "\n%d min에 로그를 다시 로드할 수 있습니다. %d 초.",
   "\nСброс общего API через %d мин. %d сек.": "\n%d min에 로그를 다시 로드할 수 있습니다. %d 초.",
   "\nСкопируйте текущий запрос заново (Ctrl+C), дождитесь Companion и вставьте ответ (Ctrl+V). Если ошибка повторится, сообщите о ней.": "\nCopy the current request again (Ctrl+C), wait for Companion, then paste its reply (Ctrl+V). If it repeats, report this error.",
@@ -723,5 +722,8 @@
   "включены": "포함",
   "выключены": "비활성화됨",
   "дата неизвестна": "날짜 알 수 없음",
-  "доступ к api": "API access"
+  "доступ к api": "API access",
+  "Companion error log": "Companion 오류 로그",
+  "Press Ctrl+C, wait for Companion to copy the error log, then paste it into a message. Companion must be running.": "Ctrl+C를 누르고 Companion이 오류 로그를 복사할 때까지 기다린 다음 메시지에 붙여 넣으세요. Companion이 실행 중이어야 합니다.",
+  "The /mpl results command is no longer available. To copy Companion diagnostics, use /mpl errors.": "/mpl results 명령은 더 이상 사용할 수 없습니다. Companion 진단 데이터를 복사하려면 /mpl errors 명령을 사용하세요."
 }

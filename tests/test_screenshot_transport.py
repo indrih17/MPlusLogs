@@ -161,7 +161,7 @@ class ReplyTests(unittest.TestCase):
         self.assertIn("Полученные данные не удалось прочитать",window.status.text)
         self.assertIn("Подробности: Некорректная запись профиля",window.status.text)
 
-    def test_quota_timer_uses_reply_reset_and_only_shared_recommends_switching(self):
+    def test_quota_timer_uses_reply_reset_without_recommending_personal_api(self):
         for mode,label in (("Shared","общего"),("Personal","личного")):
             with self.subTest(mode=mode):
                 self.lua.execute("function GetServerTime() return 12345 end")
@@ -173,7 +173,7 @@ class ReplyTests(unittest.TestCase):
                 window.edit.scripts.OnTextChanged(window.edit,True)
                 self.lua.execute("local pending=timers; timers={}; for _,fn in ipairs(pending) do fn() end")
                 self.assertIn("Повторить загрузку можно через 5 мин. 5 сек.",window.status.text)
-                self.assertEqual("Перейти на личный API" in window.status.text,mode=="Shared")
+                self.assertNotIn("Перейти на личный API",window.status.text)
                 self.assertNotIn("API reset at",window.status.text)
                 self.assertNotIn(mode+" API;",window.status.text)
                 self.lua.execute("function GetServerTime() return 12406 end")

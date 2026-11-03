@@ -12,7 +12,7 @@ import time
 import tkinter as tk
 from tkinter import ttk
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 ROOT=Path(__file__).resolve().parents[1]
 sys.path.insert(0,str(ROOT/'tools'))
@@ -179,7 +179,8 @@ class PersonalSetupTests(unittest.TestCase):
 
     def test_existing_shared_login_can_open_all_steps_and_copy_exact_callback(self):
         self.assertEqual(self.app.api_title.get(),'Shared API connected')
-        self.assertEqual(self.app.personal_button_text.get(),'Switch to personal API')
+        self.assertEqual(self.app.personal_button_text.get(),'Set up personal API')
+        self.assertIn('No personal API setup is needed.',self.app.api_description.get())
         self.app.show_personal_setup()
         wizard=self.app.personal_setup
         self.assertEqual(wizard.progress.get(),'Step 1 of 3')
@@ -198,6 +199,52 @@ class PersonalSetupTests(unittest.TestCase):
         with patch.object(self.app,'save_preferences'):
             self.app.language.set('ruRU'); self.app.change_language()
         self.assertEqual(wizard.progress.get(),'Шаг 3 из 3')
+
+    def test_shared_sign_in_is_first_and_uses_bundled_client_without_setup(self):
+        self.app.sign_out()
+        self.assertEqual(self.app.api_mode,'shared')
+        self.assertEqual(self.app.api_title.get(),'Connect Warcraft Logs')
+        self.assertEqual(self.app.login_text.get(),'Use shared API')
+        self.assertEqual(self.app.login_button.master.pack_slaves()[0],self.app.login_button)
+        self.assertIsNone(self.app.personal_setup)
+        tokens={'access_token':'shared-test-token','expires_at':time.time()+3600}
+        with patch.object(self.gui.wcl_oauth,'login',return_value=tokens) as login, \
+             patch.object(self.gui.wcl_oauth,'validate_access',return_value={
+                 'limitPerHour':9000,'pointsSpentThisHour':50,'pointsResetIn':555}):
+            self.app.login_button.invoke()
+            self.app.auth_worker.join(3)
+            self.app.poll()
+        self.assertEqual(login.call_args.args[0],self.shared)
+        self.assertEqual(self.app.session.client_id,self.shared)
+        self.assertEqual(self.app.api_mode,'shared')
+        self.assertIn('9000',self.app.api_quota.get())
+        self.assertIsNone(self.app.personal_setup)
+
+    def test_each_mode_uses_its_local_guard_and_observed_wcl_allowance(self):
+        real_client=bridge.Client
+        for mode,cap,local_limit in [('shared',9000,1000),('personal',3600,3600)]:
+            with self.subTest(mode=mode):
+                self.app.api_mode=mode
+                self.app.client_id=self.shared if mode=='shared' else 'own-client-123'
+                self.app.session=self.app.make_session(dict(self.old['oauth'],_account_id=17,_api_budget={
+                    'remaining':cap-50,'limit':cap,'reset_at':time.time()+500}))
+                created=[]
+                def make_client(*args,**kwargs):
+                    client=real_client(*args,**kwargs);created.append(client);return client
+                stop=Mock();stop.wait.return_value=True
+                try:
+                    with patch.object(self.gui,'DATA_ROOT',Path(self.temp.name)), \
+                         patch.object(bridge,'WindowsClipboard'), \
+                         patch.object(realm_resolver,'load_mappings',return_value={}), \
+                         patch.object(bridge,'Client',side_effect=make_client):
+                        self.app.watch(stop,self.app.session,False,0)
+                    self.assertEqual(len(created),1)
+                    self.assertEqual(created[0].limit,local_limit)
+                    self.assertEqual(created[0].budget.hourly,local_limit)
+                    self.assertEqual(created[0].budget.snapshot()['limitPerHour'],cap)
+                    self.assertEqual(created[0].budget.snapshot()['pointsSpentThisHour'],50)
+                finally:
+                    for client in created:client.budget.close()
 
     def test_successful_personal_login_persists_own_client_and_protected_tokens(self):
         tokens={'access_token':'new-test-token','expires_at':time.time()+3600}

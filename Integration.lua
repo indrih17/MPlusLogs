@@ -528,6 +528,9 @@ SlashCmdList.MPLUSLOGS = function(text)
         if MPL.ResetAppearanceForCharacter then MPL.ResetAppearanceForCharacter()
         elseif MPL.ResetAppearance then MPL.ResetAppearance() end
     elseif text == "settings" then MPL.OpenSettings()
+    elseif text == "errors" then MPL.ShowErrorLogExport()
+    elseif text == "results" then
+        print(L["The /mpl results command is no longer available. To copy Companion diagnostics, use /mpl errors."])
     elseif text == "tutorial" then MPL.ShowTutorial()
     elseif text == "testintro" then MPL.ShowCompanionIntroPreview()
     elseif text == "testupdate" then

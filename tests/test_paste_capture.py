@@ -44,6 +44,30 @@ class PasteCaptureTests(unittest.TestCase):
             self.assertIn('звукового сигнала', f.status.text)
             self.assertIn('всплывающего уведомления', f.status.text)
 
+    def test_copy_after_failure_resets_error_and_highlights_sending_step(self):
+        from urllib.parse import quote
+        self.mpl.ShowDownload('Alice','Гордунни',None)
+        f=self.mpl.downloadWindow
+        request=f.request
+        f.edit.scripts.OnKeyDown(f.edit,'C')
+        reply='MPLE1\n'+request.splitlines()[1]+'\n'+quote('WCL could not load this character; retry later',safe='')
+        self.paste(reply)
+        self.assertTrue(f.statusIsError)
+        self.assertTrue(f.errorIcon.shown)
+        self.assertIn('|cffffd1002.',f.steps.text)
+        f.edit.scripts.OnKeyDown(f.edit,'C')
+        self.case.flush()
+        self.assertFalse(f.statusIsError)
+        self.assertFalse(f.errorIcon.shown)
+        self.assertIn('|cffffd1001.',f.steps.text)
+        self.assertEqual(f.request,request)
+        self.assertEqual(f.edit.GetText(f.edit),request)
+        self.assertEqual(f.phase,'waiting')
+        response=clipboard_protocol.reply(request,realm_resolver.load_mappings(),self.case.cache,self.case.fetch)
+        self.paste(response)
+        self.assertIsNone(self.mpl.pendingReply)
+        self.assertFalse(f.shown)
+
     def test_regular_single_player_recovers_after_invalid_paste(self):
         self.mpl.ShowDownload('Alice','Гордунни',None)
         f=self.mpl.downloadWindow

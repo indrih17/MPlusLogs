@@ -1,6 +1,7 @@
 """Local Windows helper: explicit MPLQ1 clipboard request -> WCL API -> MPL1 clipboard reply."""
 from __future__ import annotations
 import argparse
+import request_diagnostics
 import json
 import math
 import ctypes
@@ -177,7 +178,8 @@ class Client:
         affordable=max(0,int(available/(cost*1.25)))
         return min(50,remaining,affordable,local_remaining)
     def __init__(self, max_hourly_queries=120, client_id=None, secret=None, token_provider=None, invalidate_token=None,
-                 state_path=None, cache_scope="public", auth_generation=""):
+                 state_path=None, cache_scope="public", auth_generation="", error_log_path=None, error_log_version=""):
+        self.error_log_path,self.error_log_version=error_log_path,error_log_version
         self.token = None
         self.queries = 0
         self.started = time.monotonic()
@@ -232,6 +234,9 @@ class Client:
             raw=wcl.fetch(args,token,endpoint='user' if self.token_provider else 'client')
             try:builder.validate_raw(raw,args)
             except wcl.NoProfile:pass  # A valid absence response uses the negative cache.
+            except (ValueError,KeyError,TypeError) as exc:
+                if not isinstance(exc,wcl.ProfileError) or exc.code=='schema':request_diagnostics.invalid_response(raw,exc)
+                raise
             return raw
         return self._query(key,fetch)
 
@@ -252,6 +257,12 @@ class Client:
             endpoint='user' if self.token_provider else 'client'
             result=wcl.request_json(wcl.ROOT+'/api/v2/'+endpoint,json.dumps({'query':query}).encode(),
                 {'Authorization':'Bearer '+token,'Content-Type':'application/json'})
+            if not isinstance(result,dict):
+                request_diagnostics.invalid_response(result,ValueError('Expected character lookup response object'))
+            elif not result.get('errors') and 'characterData' in query:
+                data=result.get('data')
+                if not isinstance(data,dict) or not isinstance(data.get('characterData'),dict):
+                    request_diagnostics.invalid_response(result,ValueError('Missing characterData in character lookup response'))
             if not isinstance(result,dict) or result.get('errors'):
                 raise wcl.APIError('WCL character lookup failed; retry later',
                     rate_limit=wcl.rate_limit_data(result))
@@ -283,12 +294,13 @@ class Client:
                 else:time.sleep(delay)
             if cancel is not None and cancel.is_set():raise wcl.ProfileError('Profile loading stopped','retry')
             self.budget.check_upstream(delay)
-            with self.lock:
-                self.token = self.token_provider() if self.token_provider else self.token or wcl.access_token(self.client_id,self.secret)
-                token=self.token
-            self.budget.check_upstream(delay)
-            sent=True
-            result = fetch(token)
+            with request_diagnostics.request_scope(self.error_log_path,self.error_log_version,'profile' if profile else 'realm_lookup'):
+                with self.lock:
+                    self.token = self.token_provider() if self.token_provider else self.token or wcl.access_token(self.client_id,self.secret)
+                    token=self.token
+                self.budget.check_upstream(delay)
+                sent=True
+                result = fetch(token)
         except (ValueError,OSError,KeyError,TypeError) as exc:
             self._record_request(None,started,profile,sent,exc)
             error_limit=getattr(exc,'rate_limit',None)

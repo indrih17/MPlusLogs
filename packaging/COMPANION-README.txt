@@ -1,4 +1,4 @@
-MPlusLogs Companion 1.0.34 for Windows 10/11 x64
+MPlusLogs Companion 1.1.0 for Windows 10/11 x64
 
 Install using the Setup exe, or extract the entire portable ZIP to a permanent
 folder and run MPlusLogs-Companion.exe. Python is included; no separate install
@@ -17,7 +17,8 @@ the latest Setup in the recommended folder; older versions cannot relocate
 themselves through their built-in updater.
 
 Install the WoW addon separately through CurseForge. Sign in to Warcraft Logs
-in the Companion, then copy a request in WoW with Ctrl+C and paste the response
+in the Companion using the built-in shared API; no personal API client is required.
+Then copy a request in WoW with Ctrl+C and paste the response
 with Ctrl+V. Choose the interface language in Settings > Language. The default follows Windows.
 
 Only MPlusLogs request envelopes are sent to Warcraft Logs. Other clipboard

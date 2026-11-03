@@ -23,6 +23,7 @@ import companion_notifications
 import companion_audio
 import companion_update as updates
 import personal_api
+import request_diagnostics
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA_ROOT = local_settings.PATH.parent if getattr(sys, "frozen", False) else ROOT
@@ -131,10 +132,10 @@ class App:
         api_buttons = ttk.Frame(self.api_banner)
         api_buttons.pack(anchor="w")
         self.personal_button = ttk.Button(api_buttons, textvariable=self.personal_button_text, command=self.show_personal_setup)
-        self.personal_button.pack(side="left")
         self.login_button = ttk.Button(api_buttons, textvariable=self.login_text, command=self.sign_in)
         if not self.session:
-            self.login_button.pack(side="left", padx=(8, 0))
+            self.login_button.pack(side="left", padx=(0, 8))
+        self.personal_button.pack(side="left")
         ttk.Label(self.api_banner, textvariable=self.api_quota, wraplength=440, style="Muted.TLabel").pack(anchor="w", pady=(8, 0))
         self.refresh_api_display()
         self.copy_button = ttk.Button(frame, textvariable=self.textvar('Скопировать последний ответ'), command=self.copy)
@@ -343,11 +344,11 @@ class App:
             self.personal_button_text.set("Change personal Client ID")
         elif self.session:
             self.api_title.set("Shared API connected")
-            self.api_description.set("You use the shared MPlusLogs client. Connect your own WCL client to avoid relying on the shared allowance.")
-            self.personal_button_text.set("Switch to personal API")
+            self.api_description.set("Requests use the built-in MPlusLogs API. No personal API setup is needed.")
+            self.personal_button_text.set("Set up personal API")
         else:
-            self.api_title.set("Connect personal API — recommended")
-            self.api_description.set("A short guide will help you create your own WCL client. You only need to do this once.")
+            self.api_title.set("Connect Warcraft Logs")
+            self.api_description.set("Sign in to load logs with the built-in MPlusLogs API. No personal API setup is needed.")
             self.personal_button_text.set("Set up personal API")
         self.login_text.set("Войти через Warcraft Logs" if self.api_mode == "personal" else "Use shared API")
         quota = (self.config.get("oauth") or {}).get("_api_budget")
@@ -402,7 +403,7 @@ class App:
         self.account.set("Warcraft Logs не подключён")
         self.status.set("Вы вышли. Сохранённые токены удалены с этого компьютера.")
         self.login_button.configure(state="normal")
-        self.login_button.pack(side="left", padx=(8, 0))
+        self.login_button.pack(side="left", before=self.personal_button, padx=(0, 8))
         self.refresh_api_display()
 
     def settings(self):
@@ -503,6 +504,12 @@ class App:
         if self.show_notification('MPlusLogs Companion',i18n.tr('Это тестовое уведомление MPlusLogs Companion.')):
             self.notification_test_status.set('Показано тестовое уведомление Companion.')
 
+    def reply_ready_message(self, text):
+        summary=clipboard_protocol.reply_summary(getattr(self,'result',None))
+        if summary and summary['failed']:
+            return i18n.tr(text)+'\n'+i18n.tr('Review the errors in WoW and retry loading there when available.')
+        return text
+
     def save_preferences(self):
         previous = windows.autostart_enabled()
         previous_retail = windows.retail_autostart_enabled()
@@ -552,9 +559,12 @@ class App:
                 # Do not reuse user-endpoint data between accounts.
                 scope = session.cache_scope()
                 state_path = personal_api.budget_path(DATA_ROOT, self.api_mode, self.client_id)
-                client = bridge.Client(3600 if self.api_mode == "personal" else 120,
+                # The local request guard is separate from the WCL points
+                # allowance observed from API replies.
+                client = bridge.Client(3600 if self.api_mode == "personal" else 1000,
                     token_provider=session.access_token, invalidate_token=session.invalidate,
-                    state_path=state_path, cache_scope=scope, auth_generation=session.auth_generation())
+                    state_path=state_path, cache_scope=scope, auth_generation=session.auth_generation(),
+                    error_log_path=DATA_ROOT/'logs'/'wcl-errors.jsonl',error_log_version=updates.current_version())
                 client.api_mode = self.api_mode
                 client.cancel = stop
                 client.search_status = lambda message: post("status",message)
@@ -580,6 +590,15 @@ class App:
                     self.clipboard_events = (self.clipboard_events + [event])[-12:]
                     if clipboard_protocol.is_open_updates_command(text):
                         post("open_updates",None)
+                        continue
+                    if clipboard_protocol.is_error_export_command(text):
+                        exported=request_diagnostics.export_recent(DATA_ROOT/'logs'/'wcl-errors.jsonl')
+                        if stop.is_set():break
+                        if exported:
+                            try:copied=clipboard.reply_if_unchanged(text,exported)
+                            except OSError:copied=False
+                            post("error_log_export",dict(text=exported,copied=copied))
+                        else:post("error_log_empty",None)
                         continue
                     if not clipboard_protocol.unwrap_request(text):
                         if text.startswith(("MPLQ1", "MPLQ2")) or (text.startswith("MPLS1") and "MPLQ" in text):
@@ -672,6 +691,22 @@ class App:
                 self.popup.clear_reply()
             elif kind == "progress":
                 self.show_progress(value)
+            elif kind == "error_log_export":
+                self.clear_progress()
+                self.result=value['text']
+                self.result_kind='diagnostics'
+                self.copy_button.pack(anchor="w",pady=(0,6))
+                self.popup.clear_reply()
+                text=('The latest error log entries are on the clipboard. Paste them into your message.' if value['copied'] else
+                      'Error log ready. Use Copy last reply in Companion.')
+                self.status.set(text)
+                self.show_notification(i18n.tr('Error log copied' if value['copied'] else 'Reply ready'),i18n.tr(text),reply=True)
+            elif kind == "error_log_empty":
+                self.clear_progress()
+                self.popup.clear_reply()
+                text='No request errors have been recorded yet.'
+                self.status.set(text)
+                self.show_notification('MPlusLogs Companion',i18n.tr(text))
             elif kind == "quota":
                 # Display upstream observations without an extra API request or disk write.
                 self.config.setdefault("oauth", {})["_api_budget"] = value
@@ -761,6 +796,7 @@ class App:
                     if self.personal_setup: self.personal_setup.failed("Could not connect. Check Client ID, Public Client and Redirect URIs on WCL.")
             elif kind == "result":
                 self.result = value
+                self.result_kind='profile'
                 self.copy_button.pack(anchor="w", pady=(0, 6))
             elif kind == "fatal":
                 self.want_running = False
@@ -771,6 +807,8 @@ class App:
                 self.status.set(value)
                 self.show()
             else:
+                if kind == "ready":
+                    value = self.reply_ready_message(value)
                 self.status.set(value)
                 if kind == "ready":
                     self.show_notification(self.reply_notification_title(),self.status.get(),reply=True)
@@ -847,7 +885,8 @@ class App:
         if self.result:
             try:
                 bridge.WindowsClipboard(owner=self.root.winfo_id()).write_private(self.result)
-                self.status.set("Ответ скопирован. В WoW нажмите Ctrl+V.")
+                self.status.set('The latest error log entries are on the clipboard. Paste them into your message.'
+                                if getattr(self,'result_kind',None)=='diagnostics' else "Ответ скопирован. В WoW нажмите Ctrl+V.")
             except OSError as exc:
                 self.status.set(str(exc))
 

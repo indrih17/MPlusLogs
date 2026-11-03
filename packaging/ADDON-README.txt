@@ -1,4 +1,4 @@
-MPlusLogs 0.8.0
+MPlusLogs 0.9.0
 
 Mythic+ Warcraft Logs DPS/HPS profiles in group finder tooltips and player panels.
 Install this folder in World of Warcraft/_retail_/Interface/AddOns.
@@ -9,7 +9,8 @@ https://github.com/indrih17/MPlusLogs/releases/download/companion-channel/MPlusL
 Alternative portable ZIP (extract the entire folder):
 https://github.com/indrih17/MPlusLogs/releases/download/companion-channel/MPlusLogs-Companion-Portable.zip
 
-Sign in to Warcraft Logs in the Companion. In WoW, right-click a group applicant
+Sign in to Warcraft Logs in the Companion using the built-in shared API;
+no personal API client is required. In WoW, right-click a group applicant
 or use /mpl, choose Load M+ logs, copy with Ctrl+C, then paste with Ctrl+V.
 Use /mpl demo to preview a fictional profile without signing in.
 Use /mpl tutorial or Open guide at the bottom of Settings > MPlusLogs to open the nine-step guide.

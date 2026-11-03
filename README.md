@@ -1,15 +1,23 @@
 # MPlusLogs
 
-Check Mythic+ Warcraft Logs while forming or choosing a group in WoW Retail.
-MPlusLogs adds a **Logs** column to Group Finder applications and opens detailed
-player profiles with a separate Windows Companion.
+MPlusLogs displays Mythic+ Warcraft Logs data for applicants, party members and
+players in listed groups in WoW Retail. Profiles contain DPS/HPS, percentiles,
+key levels, logged-run counts and specialization ranks.
+
+The addon uses a separate Windows Companion to fetch WCL data. Copy a request
+from WoW with Ctrl+C, wait for Companion's reply, then paste it with Ctrl+V.
+Sign in to WCL to use the built-in shared API; a personal API client is optional.
+Use `/mpl errors` to copy the local WCL request error journal through Companion.
 
 ## What you can see
 
 - Dungeon tables with DPS/HPS, Best and Median percentiles, key levels and logged-run counts.
 - Profiles by specialization, with the listed dungeon highlighted in recruitment tooltips.
 - Batch loading for applicants, your party, and members of listed groups. When a realm is missing,
-  Companion searches Warcraft Logs; ambiguous matches let you choose the realm.
+  Companion searches Warcraft Logs. Public season logs with matching majority-role evidence
+  take precedence over empty-season alternatives, even without the listing's key level.
+  Ambiguous matches still let you choose the realm; hidden profiles and failed requests
+  are never treated as an empty season.
 - Saved profiles, last-loaded dates, stale-data indicators, and configurable healer HPS priority.
 - Live profile appearance editing: themes, fonts, colors, opacity, grid lines,
   visible columns, number spacing and dungeon labels.
@@ -64,9 +72,9 @@ startup after manually moving a portable folder.
 
 ## Load logs in WoW
 
-1. Start Companion and connect your personal Warcraft Logs API using its built-in guide
-   (recommended; see below). The shared API is available as an alternative, but its allowance
-   is shared by everyone who uses it.
+1. Start Companion and sign in to Warcraft Logs using the built-in shared API.
+   No personal API client is required. Its allowance is 9000 WCL points per hour,
+   shared by everyone using that client.
 2. When forming a Mythic+ group, use **Load all logs** above the application list,
    or right-click an applicant and request their M+ logs.
 3. Press **Ctrl+C** in the addon window. Wait for the Companion sound or its message
@@ -83,8 +91,9 @@ if no player is targeted. `/mpl demo` shows fictional data without a WCL account
 ### Кратко по-русски
 
 Установите аддон с CurseForge или Wago и запустите Companion для Windows.
-Подключите личный API Warcraft Logs по встроенной инструкции; общий API доступен
-как запасной вариант с общим лимитом запросов. При формировании группы для М+
+Войдите в Warcraft Logs через встроенный общий API. Создавать личный API-клиент
+не требуется; общий лимит — 9000 баллов WCL в час на всех пользователей этого
+клиента. При формировании группы для М+
 нажмите **«Загрузить логи всех»**, затем **Ctrl+C** в окне аддона.
 Дождитесь звука или сообщения о готовности ответа в Companion и нажмите **Ctrl+V**
 в том же окне. Нажатие на число в колонке **«Логи»** открывает профиль игрока.
@@ -188,11 +197,35 @@ the computer unless the user chooses to share them. WCL sign-in/profile loading
 and Companion's update checks require network access; `/mpl demo` is available
 without a WCL account.
 
-## Personal API — recommended
+## Local request diagnostics
 
-Click **Set up personal API** in Companion. If you already signed in with the
-author's shared client, click **Switch to personal API**. The shared allowance
-is used by everyone who selects that client.
+Companion appends actionable WCL response failures to
+`%LOCALAPPDATA%\MPlusLogs\logs\wcl-errors.jsonl`. Each line describes one actual
+failed request, including its time, Companion version, query and character
+parameters, HTTP status, WCL error messages, GraphQL paths and locations, and a
+bounded, redacted response preview. Request IDs returned by WCL are retained
+when available. The file can contain character names and realm names.
+
+Offline connections, timeouts, exhausted quotas, hidden or missing characters,
+cached failures, cooldowns and propagated failures for unrequested characters
+are excluded. Authorization headers and OAuth request bodies are not stored;
+known credentials and sensitive response fields are redacted. Files remain
+local and are not uploaded. The current file rotates at 5 MiB and keeps three
+previous files. Source runs write under the source folder's `logs` directory.
+
+To copy diagnostics from the game, run `/mpl errors`, then press Ctrl+C in the
+selected command field. A running Companion copies up to 20 recent records
+(at most 1 MiB) from the current journal and its rotated files to the clipboard.
+Wait for its notification, then paste into your message. This works without
+signing into WCL. If the clipboard changes during export, use **Copy last reply**
+in Companion. An empty journal produces a notification without replacing the
+clipboard. The command reads only this journal; it cannot request other files.
+
+## Personal API — optional
+
+The built-in shared API is ready to use after signing in. If you prefer a
+separate allowance, click **Set up personal API**
+in Companion and follow the guide:
 
 1. Open [WCL clients](https://www.warcraftlogs.com/api/clients), sign in and choose **Create Client**.
 2. Enter Name `MPlusLogs Companion`, Redirect URIs `http://127.0.0.1:43827/callback`, and enable **Public Client**. Click **Create**. Companion has copy buttons for both fields.
@@ -207,6 +240,9 @@ The previous connection stays available if setup fails or is cancelled.
 WCL assigns each client's allowance; Companion displays the actual points and
 reset time returned by WCL during login and log loading. It does not silently
 fall back to the shared client when your personal allowance runs out.
+Companion separately limits each local instance to 1000 requests per rolling
+hour for the shared API and 3600 for a personal API. These request counts are
+not WCL points and do not increase WCL's allowance.
 The addon shows a countdown to the selected client's WCL reset in quota errors.
 If WCL has not provided a reset time, it says so instead of guessing.
 
@@ -235,13 +271,13 @@ startup choices. Older portable copies without ZIP update support need to be
 replaced with the current portable download once.
 
 Every push to `main` runs the Windows tests and builds the addon. Companion binaries are built and released only when its shipped inputs change. The workflow
-publishes GitHub Release assets and uploads the addon to CurseForge with changelog.
+publishes GitHub Release assets and uploads the addon to CurseForge and Wago with changelog.
 Direct source commits automatically raise the patch version if needed.
 CurseForge moderation must still approve the upload.
 
 For the live addon folder, `tools/publish_changes.py --summary "Describe change"`
 runs tests, raises the patch version, writes CHANGELOG.md and pushes an allowlisted
 snapshot. Publication requires explicit maintainer approval as described in [AGENTS.md](AGENTS.md).
-Wago currently has a separately imported release; automatic Wago publication is not configured.
+Both addon upload receipts are attached to the GitHub addon release.
 
 See [LICENSE](LICENSE) for usage terms. Bundled third-party components retain their licenses.

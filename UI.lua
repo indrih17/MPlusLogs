@@ -36,9 +36,6 @@ local function companionError(errorText,code,retryAt)
         else
             hint=hint..L["\nWarcraft Logs не сообщил время сброса лимита."]
         end
-        if not personal then
-            hint=hint..L["\nРекомендуем открыть MPlusLogs Companion и нажать «Перейти на личный API», чтобы использовать свой API-клиент Warcraft Logs."]
-        end
         return details(hint)
     elseif code=="hidden" or lower:find("rankings hidden",1,true) then
         return L["Логи этого персонажа скрыты в Warcraft Logs. Доступ к ним не разрешён для текущего аккаунта."]
@@ -1643,6 +1640,22 @@ function MPL.ShowCompanionUpdates(notice)
     f:Show()
 end
 
+function MPL.ShowErrorLogExport()
+    if not MPL.errorLogWindow then
+        local f=window("MPlusLogsErrorLogExport",L["Companion error log"],650,230)
+        f.instructions=label(f,24,-52,602,L["Press Ctrl+C, wait for Companion to copy the error log, then paste it into a message. Companion must be running."],"GameFontHighlightLarge")
+        f.instructions:SetHeight(100); f.instructions:SetJustifyV("TOP")
+        f.edit=CreateFrame("EditBox",nil,f,"InputBoxTemplate")
+        f.edit:SetSize(596,28); f.edit:SetPoint("TOPLEFT",28,-174); f.edit:SetAutoFocus(false)
+        f.edit:SetScript("OnEscapePressed",function() f:Hide() end)
+        f:SetScript("OnHide",function() f.edit:ClearFocus() end)
+        MPL.errorLogWindow=f
+    end
+    local f=MPL.errorLogWindow
+    f.edit:SetText("MPLUI1 EXPORT_ERRORS")
+    f:Show(); f.edit:SetFocus(); f.edit:HighlightText()
+end
+
 function MPL.ShowCompanionDownload()
     MPL.CopyURL(nil,nil,nil,"https://github.com/indrih17/MPlusLogs/releases/download/companion-channel/MPlusLogs-Companion-Setup.exe",L["Скачать MPlusLogs Companion"])
 end
@@ -1839,6 +1852,10 @@ function MPL.ShowDownload(fullName, realm, profile,context,batch,refresh,searchR
             end
         end)
         local function copied(key)
+            if key=="V" and (f.phase=="copy" or f.phase=="waiting")
+                and not (type(f.importTest)=="table" and f.importTest.replay) then
+                f.steps:SetText(L["|cff8888881. Отправка запроса|r    /    |cffffd1002. Получение логов|r"])
+            end
             if key=="V" and f.phase=="waiting" and not MPL.CompanionHasHistory() then
                 local revision=f.revision
                 C_Timer.After(0.15,function()
@@ -1848,9 +1865,13 @@ function MPL.ShowDownload(fullName, realm, profile,context,batch,refresh,searchR
                     end
                 end)
             end
-            if key=="C" and f.phase=="copy" then
+            if key=="C" and (f.phase=="copy" or f.phase=="waiting")
+                and f.request~="" and edit:GetText()==f.request then
+                -- Copying again starts a new visible attempt, even when the
+                -- previous reply failed. Invalidate deferred paste warnings.
+                f.revision=f.revision+1; f.quotaError=nil
                 f.phase="waiting"
-                f.steps:SetText(L["|cff8888881. Отправка запроса|r    /    |cffffd1002. Получение логов|r"])
+                f.steps:SetText(L["|cffffd1001. Отправка запроса|r    /    |cff8888882. Получение логов|r"])
                 f.setStatus(L["Подождите немного и нажмите |cffffd100Ctrl+V|r.\nCompanion должен быть запущен, а вход выполнен. После настройки сначала введите /reload."])
                 edit:HighlightText()
             end

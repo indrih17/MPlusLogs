@@ -12,7 +12,7 @@ RUNTIME = ("companion_gui.pyw", "companion_i18n.py", "companion_update.py", "com
            "name_search.py", "name_search_api.py",
            "wcl_sync.py", "wcl_oauth.py", "local_settings.py", "windows_integration.py", "companion_notifications.py", "retail_launcher.py",
            "appearance.py", "companion_audio.py", "release_smoke.py", "requirements.txt", "oauth_client.json", "build_release.py",
-           "api_budget.py", "personal_api.py", "cache_maintenance.py")
+           "api_budget.py", "personal_api.py", "cache_maintenance.py", "request_diagnostics.py")
 
 
 def metadata():

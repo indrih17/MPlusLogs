@@ -10,7 +10,6 @@
   "\nПроверьте имя персонажа и игровой мир. Возможно, у него нет открытых логов M+; отсутствие данных не означает нулевой результат.": "\nCheck the character name and realm. The character may have no public Mythic+ logs; missing data is not a zero score.",
   "\nПроверьте подключение к интернету и попробуйте снова.": "無法連接到 Warcraft Logs。檢查您的網路連線並嘗試再次載入日誌。如果您的連線正常，Warcraft Logs可能暫時無法使用；稍後再試。",
   "\nПроверьте регион и название игрового мира персонажа, затем повторите запрос.": "無法辨識角色的境界。檢查網域和區域，然後重新載入日誌。",
-  "\nРекомендуем открыть MPlusLogs Companion и нажать «Перейти на личный API», чтобы использовать свой API-клиент Warcraft Logs.": "\n若要使用單獨的請求限制，請開啟 MPlusLogs Companion 並按一下「切換至個人 API」。",
   "\nСброс личного API через %d мин. %d сек.": "\n您可以在 %d 分鐘內再次載入日誌。 %d 秒",
   "\nСброс общего API через %d мин. %d сек.": "\n您可以在 %d 分鐘內再次載入日誌。 %d 秒",
   "\nСкопируйте текущий запрос заново (Ctrl+C), дождитесь Companion и вставьте ответ (Ctrl+V). Если ошибка повторится, сообщите о ней.": "\nCopy the current request again (Ctrl+C), wait for Companion, then paste its reply (Ctrl+V). If it repeats, report this error.",
@@ -723,5 +722,8 @@
   "включены": "內含",
   "выключены": "停用",
   "дата неизвестна": "日期未知",
-  "доступ к api": "API access"
+  "доступ к api": "API access",
+  "Companion error log": "Companion 錯誤日誌",
+  "Press Ctrl+C, wait for Companion to copy the error log, then paste it into a message. Companion must be running.": "按 Ctrl+C，等待 Companion 複製錯誤日誌，然後將其貼到訊息中。Companion 必須正在執行。",
+  "The /mpl results command is no longer available. To copy Companion diagnostics, use /mpl errors.": "/mpl results 指令已無法使用。若要複製 Companion 診斷資訊，請使用 /mpl errors。"
 }

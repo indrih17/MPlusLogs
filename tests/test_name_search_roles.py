@@ -46,9 +46,10 @@ class NameSearchRoleTests(unittest.TestCase):
         result=self.response(RoleClient(specs=(None,'Arms')))
         self.assertEqual([r.split('\t')[0] for r in result.splitlines()[1:]],['C','C'])
 
-    def test_missing_throughput_does_not_remove_identity(self):
+    def test_logged_role_match_takes_precedence_over_empty_season_identity(self):
         result=self.response(RoleClient(specs=('Arms','Arms'),empty=('draenor',)))
-        self.assertEqual([r.split('\t')[0] for r in result.splitlines()[1:]],['C','C'])
+        self.assertEqual([r.split('\t')[0] for r in result.splitlines()[1:]],['P'])
+        self.assertIn('\tSilvermoon\t',result)
 
     def test_choices_supply_rating_specs_and_logs_only_when_negotiated(self):
         for extended in (False,True):
@@ -65,6 +66,17 @@ class NameSearchRoleTests(unittest.TestCase):
 
     def test_rating_alone_can_resolve_but_missing_logs_still_returns_no_logs(self):
         result=self.response(RoleClient(empty=('draenor',)),role='TANK',error_details=True)
+        row=result.splitlines()[1].split('\t')
+        self.assertEqual(row[:6],['F','1','eu','Draenor','Mirkowrr','WARRIOR'])
+
+    def test_minor_offspec_points_do_not_replace_verified_empty_tank_with_damage_character(self):
+        class MinorTankPoints(RoleClient):
+            def __call__(self,args):
+                raw=super().__call__(args)
+                if args.server_slug=='silvermoon':
+                    raw['data']['characterData']['character']['damage']['allStars'].append(dict(spec='Protection',points=1))
+                return raw
+        result=self.response(MinorTankPoints(empty=('draenor',)),role='TANK',error_details=True)
         row=result.splitlines()[1].split('\t')
         self.assertEqual(row[:6],['F','1','eu','Draenor','Mirkowrr','WARRIOR'])
 
@@ -177,12 +189,12 @@ class NameSearchRoleTests(unittest.TestCase):
                 return raw
         return EmptySeason(specs=('Arms','Arms'))
 
-    def test_empty_season_is_excluded_only_above_ten(self):
+    def test_public_logs_resolve_empty_rival_without_listing_key_context(self):
         for key_range in (None,(10,10),(10,11),(11,11),(18,19)):
             with self.subTest(key_range=key_range):
                 result=self.response(self.empty_season_client(),key_range=key_range)
                 kinds=[r.split('\t')[0] for r in result.splitlines()[1:]]
-                self.assertEqual(kinds,['P'] if key_range and key_range[0]>10 else ['C','C'])
+                self.assertEqual(kinds,['P'])
                 if kinds==['P']: self.assertIn('\tSilvermoon\t',result)
 
     def test_empty_high_key_search_never_falls_back_to_empty_identity(self):
@@ -206,8 +218,11 @@ class NameSearchRoleTests(unittest.TestCase):
         for key_range in ((10,10),(11,11),(18,18)):
             with self.subTest(key_range=key_range):
                 result=self.response(Leaderboard(specs=('Arms','Arms'),empty=('draenor',)),key_range=key_range)
-                self.assertEqual([r.split('\t')[0] for r in result.splitlines()[1:]],
-                                 ['C','C'] if key_range[0]<=10 else ['P'])
+                self.assertEqual([r.split('\t')[0] for r in result.splitlines()[1:]],['P'])
+
+    def test_empty_candidates_without_public_log_alternative_remain_ambiguous(self):
+        result=self.response(self.empty_season_client(empty=('draenor','silvermoon')))
+        self.assertEqual([r.split('\t')[0] for r in result.splitlines()[1:]],['C','C'])
 
     def test_hidden_candidate_blocks_high_key_autoselection(self):
         class Hidden(RoleClient):

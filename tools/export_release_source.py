@@ -19,7 +19,7 @@ LIBRARY_FILES = (
 
 
 def entries():
-    files = list(ROOT.glob("*.lua")) + [ROOT / name for name in ("Settings.xml", "MPlusLogs.toc", "LICENSE", "CODE-SIGNING.md", ".gitignore", "realm-slugs.json", "Start-Companion.vbs", "AGENTS.md", "CHANGELOG.md")]
+    files = list(ROOT.glob("*.lua")) + [ROOT / name for name in ("Settings.xml", "MPlusLogs.toc", "LICENSE", "CODE-SIGNING.md", ".gitignore", "realm-slugs.json", "Start-Companion.vbs", "AGENTS.md", "CHANGELOG.md", "CHANGELOG.ru.md")]
     for directory, patterns in {"Locales": ["*.lua", "*.json", "README.md"], "tools": ["*.py", "*.pyw", "*.ps1", "requirements.txt", "oauth_client.json"],
         "Locales/Tutorial": ["deDE.lua", "esES.lua", "esMX.lua", "frFR.lua", "itIT.lua", "koKR.lua", "ptBR.lua", "zhCN.lua", "zhTW.lua"],
         "tools/assets": ["*.png", "*.ico", "*.svg", "*.wav"], "assets": ["*.tga"], "assets/dungeons": ["*.tga", "README.md"],

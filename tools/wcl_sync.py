@@ -168,6 +168,9 @@ QUERY = """query MPlusLogs($id:Int, $name:String, $slug:String, $region:String, 
 
 
 def request_json(url, body, headers):
+    import request_diagnostics
+    started=time.monotonic()
+    response_status=200; response_headers={}
     for key, value in headers.items():
         if isinstance(key, str) and key.casefold() == "authorization":
             # http.client includes rejected header values in ValueError text.
@@ -177,10 +180,20 @@ def request_json(url, body, headers):
     try:
         req = Request(url, data=body, headers=headers, method="POST")
         with urlopen(req, timeout=45) as response:
-            return json.load(response)
+            response_status=getattr(response,'status',200)
+            if type(response_status) is not int:response_status=200
+            response_headers=getattr(response,'headers',{})
+            data=json.load(response)
+            request_diagnostics.note_response(url,body,headers,data,response_status,response_headers,time.monotonic()-started)
+            return data
     except HTTPError as exc:
         # Do not echo request headers, credentials or arbitrary response bodies.
         status, retry = exc.code, retry_seconds(exc.headers.get("Retry-After"))
+        error_data=None
+        if status not in {408,429,504}:
+            try:error_data=json.loads(exc.read(65536))
+            except (ValueError,OSError,TypeError,AttributeError,HTTPException):pass
+        request_diagnostics.note_response(url,body,headers,error_data,status,exc.headers,time.monotonic()-started)
         if exc.fp is not None:
             exc.close()
         message = f"WCL HTTP {status}; check credentials, API permissions or rate limit"
@@ -189,7 +202,8 @@ def request_json(url, body, headers):
         raise APIError(message, status, retry) from None
     except (URLError, OSError, HTTPException):
         raise APIError("Could not connect to Warcraft Logs") from None
-    except (json.JSONDecodeError, UnicodeError):
+    except (json.JSONDecodeError, UnicodeError) as exc:
+        request_diagnostics.note_response(url,body,headers,None,response_status,response_headers,time.monotonic()-started,malformed_json=True,parse_error=exc)
         raise APIError("Invalid JSON response from Warcraft Logs; retry later", code="schema") from None
     except ValueError:
         raise APIError("Invalid request to Warcraft Logs; sign in again", code="auth") from None
@@ -269,6 +283,7 @@ def graphql_error(data):
 
 
 def fetch(args, token=None, endpoint="client"):
+    import request_diagnostics
     if endpoint not in {"client", "user"}:
         raise ValueError("Unsupported WCL endpoint")
     token = token or access_token()
@@ -279,6 +294,7 @@ def fetch(args, token=None, endpoint="client"):
     data = request_json(ROOT + "/api/v2/" + endpoint, json.dumps({"query": QUERY, "variables": variables}).encode(),
                         {"Authorization": "Bearer " + token, "Content-Type": "application/json"})
     if not isinstance(data, dict):
+        request_diagnostics.invalid_response(data,ValueError('Expected WCL response object'))
         raise APIError("Invalid WCL response",code="schema")
     if data.get("errors"):
         raise graphql_error(data)
@@ -291,6 +307,7 @@ def fetch(args, token=None, endpoint="client"):
                     and character_class_name(data) not in PURE_DPS_NAMES):
                 raise ProfileError("Class changed; refresh with both WCL metrics", "schema")
             if "healing" in character or "damage" not in character:
+                request_diagnostics.invalid_response(data,ValueError('Invalid primary-only WCL response'))
                 raise APIError("Invalid primary-only WCL response", code="schema")
             data[PRIMARY_ONLY_MARKER] = 1
             try:
@@ -298,6 +315,9 @@ def fetch(args, token=None, endpoint="client"):
             except NoSeasonLogs:
                 raise ProfileError("No primary measurements; refresh with both WCL metrics", "retry") from None
         except (ValueError, KeyError, TypeError) as exc:
+            if not isinstance(exc,(NoProfile,ProfileError)) or isinstance(exc,ProfileError) and exc.code=='schema':
+                if str(exc) not in {'Unknown class; refresh with both WCL metrics','Class changed; refresh with both WCL metrics','Secondary metric requires a full WCL profile'}:
+                    request_diagnostics.invalid_response(data,exc)
             exc.rate_limit = rate_limit_data(data)
             raise
     return data

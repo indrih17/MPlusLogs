@@ -11,10 +11,16 @@ def is_open_updates_command(text):
     return text in {"MPLUI1 OPEN_UPDATES", "MPLUI1 OPEN_UPDATES\n", "MPLUI1 OPEN_UPDATES\r\n"}
 
 
+def is_error_export_command(text):
+    return text in {"MPLUI1 EXPORT_ERRORS", "MPLUI1 EXPORT_ERRORS\n", "MPLUI1 EXPORT_ERRORS\r\n"}
+
+
 def describe_clipboard(text):
     """Bounded metadata only; never record unrelated clipboard contents."""
     if is_open_updates_command(text):
         return {"kind":"open_updates","chars":len(text)}
+    if is_error_export_command(text):
+        return {"kind":"export_errors","chars":len(text)}
     request=unwrap_request(text)
     if request:
         return {"kind":"request","request_id":request[0],"chars":len(text)}

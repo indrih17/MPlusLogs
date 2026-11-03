@@ -303,6 +303,18 @@ def _member_rows(member,mapping,raw_profiles,prepared,lookup_error,
             if detail.get('empty_high_key_excluded'):
                 raise wcl.NoSeasonLogs('Публичные логи M+ не найдены')
             raise ValueError('No matching character found for this name and class')
+        if len(matches)>1 and not member['realm']:
+            logged=[m for m in matches if m[1] is not None]
+            # Actual public WCL runs take precedence over an empty season,
+            # even when Blizzard did not expose the listing's key level.
+            # Require matching role evidence: a lone logged damage character
+            # must not replace an otherwise verified tank or healer.
+            if any(member['role']==m[3]['majority_role'] for m in logged):
+                excluded=[m[0]['realm'] for m in matches if m[1] is None]
+                if excluded:
+                    detail['empty_season_alternatives_excluded']=excluded
+                    matches=logged
+                    if len(matches)==1:detail['public_logs_resolved']=matches[0][0]['realm']
         if len(matches)>1 and not member['realm'] and member.get('key_min'):
             # Compare the listing against each character's highest completed
             # key in this season, across roles. Missing levels cannot exclude

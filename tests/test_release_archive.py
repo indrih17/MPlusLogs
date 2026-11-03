@@ -15,7 +15,7 @@ from upload_curseforge import validate_archive
 class ArchiveTests(unittest.TestCase):
     def make_source_fixture(self, root):
         for name in ('Settings.xml', 'LICENSE', 'CODE-SIGNING.md', '.gitignore',
-                     'realm-slugs.json', 'Start-Companion.vbs', 'AGENTS.md', 'CHANGELOG.md',
+                     'realm-slugs.json', 'Start-Companion.vbs', 'AGENTS.md', 'CHANGELOG.md', 'CHANGELOG.ru.md',
                      'packaging/ADDON-README.txt', 'packaging/README-public.md',
                      'assets/dungeons/README.md', 'experiments/wcl-points-and-damage.json'):
             path=root/name
@@ -45,6 +45,7 @@ class ArchiveTests(unittest.TestCase):
                 self.assertEqual(archive.read('MPlusLogs/Locales/Tutorial/deDE.lua').decode('utf-8'),translation)
             with patch.object(export_release_source,'ROOT',root):
                 entries={entry['path']:entry for entry in export_release_source.entries()}
+            self.assertIn('CHANGELOG.ru.md',entries)
             tutorial_names={name for name in entries if name.startswith('Locales/Tutorial/')}
             self.assertEqual(tutorial_names,{'Locales/Tutorial/deDE.lua'})
             entry=entries['Locales/Tutorial/deDE.lua']

@@ -63,25 +63,30 @@ local function listingKeys(info)
     end
     if not mythic then return end
     local title=info.name:gsub("|c%x%x%x%x%x%x%x%x",""):gsub("|r","")
-    -- Timed-run annotations such as +18+++ still describe a level-18 key.
-    title=title:gsub("(%d)%++(%s*)$","%1%2")
     local minimum,maximum
     local position=1
     while position<=#title do
         local first,last,digits=title:find("(%d+)",position)
         if not first then break end
         local start=first
-        if title:sub(first-1,first-1)=="+" then start=first-1 end
+        local explicit=title:sub(first-1,first-1)=="+"
+        if explicit then start=first-1 end
         local before=title:sub(start-1,start-1)
         local low,high=tonumber(digits),tonumber(digits)
         local rest=title:sub(last+1)
         local range,upper=rest:match("^(%s*%-%s*%+?(%d+))")
         if range then high=tonumber(upper); last=last+#range end
-        local after=title:sub(last+1,last+1)
+        -- +21++ push and [+21++] still describe a level-21 key. Skip
+        -- annotations only for the boundary check; +21+22 remains invalid.
+        local afterPosition=last+1
+        while title:sub(afterPosition,afterPosition)=="+" do afterPosition=afterPosition+1 end
+        local after=title:sub(afterPosition,afterPosition)
         local prefix=title:sub(1,start-1):lower()
         local incidental=prefix:match("ilvl%s*$") or prefix:match("itemlevel%s*$")
             or prefix:match("rio%s*$") or prefix:match("rating%s*$")
-        if not before:match("[%w%.:/%+%-]") and not after:match("[%w%.:/%+%-]")
+        local boundary=not before:match("[%w%.:/%+%-]")
+            or explicit and not before:match("[%d%.:/%+%-]")
+        if boundary and not after:match("[%w%.:/%+%-]")
             and not incidental and low>=2 and high<=40 and low<=high then
             if minimum and (minimum~=low or maximum~=high) then return end
             minimum,maximum=low,high

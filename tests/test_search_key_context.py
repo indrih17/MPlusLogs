@@ -25,7 +25,8 @@ class SearchKeyContextTests(unittest.TestCase):
         for title,expected in (('18',(18,18)),('+18',(18,18)),('KR +18 weekly',(18,18)),
                                ('18-19',(18,19)),('KR +18-19',(18,19)),('KR +18 - +19',(18,19)),
                                ('S2 KR +18 ilvl 328',(18,18)),('|cffffffff+18|r',(18,18)),
-                               ('+18+++',(18,18))):
+                               ('+18+++',(18,18)),('ОМУТ+21',(21,21)),
+                               ('|cff00ff00ARAK|r+21',(21,21)),('+21 Resil',(21,21))):
             with self.subTest(title=title):
                 players,_=self.collect(title)
                 self.assertEqual((players[2].keyMin,players[2].keyMax),expected)
@@ -39,6 +40,30 @@ class SearchKeyContextTests(unittest.TestCase):
         players,_=self.mpl.CollectSearchGroup(10)
         self.assertEqual((players[2].keyMin,players[2].keyMax),(18,18))
 
+    def test_compact_and_timed_titles_keep_key_context_through_character_resolution(self):
+        for title in ('ARAK+21','+21++ push','[+21++]','+21+++ weekly','KR +20-21++ push'):
+            with self.subTest(title=title):
+                case=SearchKeyContextTests()
+                case.setUp()
+                self.addCleanup(case.doCleanups)
+                case.lua.globals().listingTitle=title
+                empty=test_name_search_roles.NameSearchRoleTests().empty_season_client()
+                leader=test_name_search.Client()
+                def client(args):
+                    return empty(args) if args.name=='Mirkowrr' else leader(args)
+                client.name_search=empty.name_search
+                case.mpl.ShowSearchGroup(10)
+                case.mpl.BeginSearchGroupRequest()
+                request=case.mpl.searchGroupWindow.request
+                self.assertIn(',keycontext',request)
+                reply=test_name_search.clipboard_protocol.reply(request,
+                    test_name_search.realm_resolver.load_mappings(),case.cache,client)
+                case.mpl.ReceiveSearchGroupReply(reply)
+                player=case.mpl.searchGroupWindow.players[2]
+                self.assertEqual(player.realm,'Silvermoon')
+                self.assertTrue(player.loaded)
+                self.assertIsNone(player.candidates)
+
     def test_mythic_keystone_difficulty_identifies_activity(self):
         self.lua.execute('C_LFGList.GetActivityInfoTable=function() return {difficultyID=8} end')
         players,_=self.collect('+18')
@@ -46,7 +71,9 @@ class SearchKeyContextTests(unittest.TestCase):
 
     def test_incidental_or_ambiguous_numbers_are_not_key_context(self):
         for title in ('S2','ilvl 18','itemlevel 18','rating 18','rio 18','328','90','18:00',
-                      '18.5','KR +18 +20','19-18','+0','+101','KR 18/19','KR18'):
+                      '18.5','KR +18 +20','19-18','+0','+101','KR 18/19','KR18',
+                      'ilvl+18','rating+18','rio+18','3400+21','+21+22','+21++22',
+                      'ARAK+18 KR+20','+21++push'):
             with self.subTest(title=title):
                 players,_=self.collect(title)
                 self.assertIsNone(players[2].keyMin)

@@ -10,7 +10,6 @@
   "\nПроверьте имя персонажа и игровой мир. Возможно, у него нет открытых логов M+; отсутствие данных не означает нулевой результат.": "\nCheck the character name and realm. The character may have no public Mythic+ logs; missing data is not a zero score.",
   "\nПроверьте подключение к интернету и попробуйте снова.": "Impossibile connettersi a Warcraft Logs. Controlla la tua connessione Internet e prova a caricare nuovamente i registri. Se la tua connessione funziona, Warcraft Logs potrebbe essere temporaneamente non disponibile; riprovare più tardi.",
   "\nПроверьте регион и название игрового мира персонажа, затем повторите запрос.": "Impossibile identificare il regno del personaggio. Controlla il nome del realm e la regione, quindi carica nuovamente i log.",
-  "\nРекомендуем открыть MPlusLogs Companion и нажать «Перейти на личный API», чтобы использовать свой API-клиент Warcraft Logs.": "\nPer utilizzare un limite di richieste separato, apri MPlusLogs Companion e fai clic su \"Passa all'API personale\".",
   "\nСброс личного API через %d мин. %d сек.": "\nÈ possibile caricare nuovamente i registri in %d min. %d sec.",
   "\nСброс общего API через %d мин. %d сек.": "\nÈ possibile caricare nuovamente i registri in %d min. %d sec.",
   "\nСкопируйте текущий запрос заново (Ctrl+C), дождитесь Companion и вставьте ответ (Ctrl+V). Если ошибка повторится, сообщите о ней.": "\nCopy the current request again (Ctrl+C), wait for Companion, then paste its reply (Ctrl+V). If it repeats, report this error.",
@@ -723,5 +722,8 @@
   "включены": "incluso",
   "выключены": "disabilitato",
   "дата неизвестна": "data sconosciuta",
-  "доступ к api": "API access"
+  "доступ к api": "API access",
+  "Companion error log": "Registro errori di Companion",
+  "Press Ctrl+C, wait for Companion to copy the error log, then paste it into a message. Companion must be running.": "Premi Ctrl+C, attendi che Companion copi il registro errori, quindi incollalo in un messaggio. Companion deve essere in esecuzione.",
+  "The /mpl results command is no longer available. To copy Companion diagnostics, use /mpl errors.": "Il comando /mpl results non è più disponibile. Per copiare i dati diagnostici di Companion, usa /mpl errors."
 }
