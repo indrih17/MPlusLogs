@@ -1,5 +1,9 @@
 # Changelog
 
+## MPlusLogs 0.9.1
+
+- Add support for World of Warcraft Retail 12.1.7.
+
 ## MPlusLogs 0.9.0 / Companion 1.1.0
 
 - Prefer public season logs with a matching main WCL role over empty-season realm candidates, including searches without a listing key level.
